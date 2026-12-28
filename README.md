@@ -61,7 +61,7 @@ type -a bloodfetch
 "$HOME/.local/bin/bloodfetch" .
 ```
 
-The standard build uses full LTO and strips the binary. The Linux x86-64 build measured 355,328 bytes (355 kB, 347 KiB). Sizes depend on the target and toolchain.
+The standard build uses full LTO and strips the binary. The Linux x86-64 build measured 356,288 bytes (356 kB, 348 KiB). Sizes depend on the target and toolchain.
 
 ## Usage
 
@@ -79,7 +79,7 @@ Bloodfetch selects a logo based on the largest share of lines. It recognizes 25 
 
 YAML matches `.yaml` and `.yml`, SQL matches `.sql`, Dart matches `.dart` and PowerShell matches `.ps1`, `.psm1` and `.psd1`. Extension matching ignores case.
 
-Blood and unknown file types use the drop. Force it with `--theme blood`. Marks use half blocks by default for finer detail. If half-block glyphs look misaligned or missing in your terminal font, use `--full-blocks` for logos drawn only with spaces and `█`. Redirected output and NO_COLOR disable ANSI. Use a UTF-8 terminal with at least 85 columns or select --compact.
+Blood, PowerShell and unknown file types use the drop. Force it with `--theme blood`. Marks use half blocks by default for finer detail. If half-block glyphs look misaligned or missing in your terminal font, use `--full-blocks` for logos drawn only with spaces and `█`. Redirected output and NO_COLOR disable ANSI. Use a UTF-8 terminal with at least 85 columns or select --compact.
 
 ## What gets counted
 
@@ -99,7 +99,7 @@ make test
 python3 verify.py ./bloodfetch ../blood ../opencode
 ```
 
-Python 3 is only used for integration tests. Pass any additional working trees with at least one commit. The tests compare the binary with Git and create temporary fixtures for all 25 logos in both display modes.
+Python 3 is only used for integration tests. Pass any additional working trees with at least one commit. The tests compare the binary with Git and create temporary fixtures for all 25 languages and formats (24 distinct logos) in both display modes.
 
 Verified on Debian 13 x86-64 with Blood 0.0.25 and Clang 19. The maintainer also confirmed that the previous build worked on macOS. The latest logo changes were tested on Linux.
 
