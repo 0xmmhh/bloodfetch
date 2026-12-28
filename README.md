@@ -6,30 +6,24 @@ A terminal snapshot of a local Git repository, written in [Blood](https://github
 
 Captured on anomalyco/blood at f3debcfbd. Relative times describe the capture.
 
-```text
+![bloodfetch analyzing anomalyco/blood](assets/demo.png)
 
-                       anomalyco/blood
-                       ────────────────────────────────────────
-                       HEAD         f3debcfbd (dev)
-                       Refs         1 local · 3 tags
-          ▄▄           Version      v0.0.23
-         ▄██▄          Since tag    2784
-        ▄████▄         Pending      clean
-       ▄██████▄        First commit 2026-12-11
-      ▄████████▄       Last commit  15 minutes ago
-     ▄█░████████▄      Commits      5306
-    ▄█░██████████▄     Contributors 16
-   ▄█░████████████▄    Top author   Kit Langton · 3481
-   ██░█████████████    Files        7794 · 235 MiB
-   █████████████▓▓█    Lines        4882633
-   ▀███████████▓▓▓▀    Manifest     workspace.blood
-    ▀████████▓▓▓▓▀     License      MIT
-      ▀▀████▓▓▀▀       Churn (100)  host.blood · 3
-                       URL          https://github.com/anomalyco/blood
-                       ████████████████████████████████████████
-                       Blood 94%  C 2%  Rest 4%
-                       30d  ·············▁▁········▁█▇▇▇▆▂  5306
-```
+<details>
+<summary>More examples</summary>
+
+### TypeScript — en-croissant
+
+![bloodfetch analyzing en-croissant](assets/example-typescript.png)
+
+### C# — graftui
+
+![bloodfetch analyzing graftui](assets/example-csharp.png)
+
+### Rust — pinchline
+
+![bloodfetch analyzing pinchline](assets/example-rust.png)
+
+</details>
 
 ## Install
 
@@ -75,12 +69,13 @@ The standard build uses full LTO and strips the binary. The Linux x86-64 build m
 bloodfetch
 bloodfetch ~/Projects/Pinchline
 bloodfetch --compact
+bloodfetch --full-blocks
 bloodfetch --no-logo --no-color
 bloodfetch --json
 bloodfetch --theme blood
 ```
 
-Auto-selects a terminal mark for TS, JS, Python, C#, Go and Rust. The drop is the default for other languages. Force the drop with --theme blood. Redirected output and NO_COLOR disable ANSI. Use a UTF-8 terminal with at least 85 columns or select --compact.
+Auto-selects a terminal mark for every recognized language and format: Blood, C, C++, C#, Rust, Zig, Go, Python, JavaScript, TypeScript, Java, Kotlin, Swift, Ruby, PHP, Lua, Shell, HTML, CSS, Markdown, JSON, YAML, TOML, SQL, Dart and PowerShell. Blood and unrecognized languages use the drop; force it with --theme blood. Marks use half blocks by default for finer detail. If half-block glyphs look misaligned or missing in your terminal font, use --full-blocks for full-block marks instead. Redirected output and NO_COLOR disable ANSI. Use a UTF-8 terminal with at least 85 columns or select --compact.
 
 ## What gets counted
 

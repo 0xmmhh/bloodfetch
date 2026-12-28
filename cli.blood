@@ -9,6 +9,7 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys
     let dir = ""
     let json = false
     let compact = false
+    let full_blocks = false
     let logo = true
     let red = false
     let theme = false
@@ -25,12 +26,13 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys
             match arg {
                 "--json" => { json = true },
                 "--compact" => { compact = true },
+                "--full-blocks" => { full_blocks = true },
                 "--no-logo" => { logo = false },
                 "--no-color" => { color = false },
                 "--theme" => { theme = true },
                 "--" => { positional = true },
                 "--help" => {
-                    std.sys.Stdio.write_out("bloodfetch [--json] [--compact] [--no-logo] [--no-color] [--theme blood] [--] [PATH]\n") ?? return 1
+                    std.sys.Stdio.write_out("bloodfetch [--json] [--compact] [--full-blocks] [--no-logo] [--no-color] [--theme blood] [--] [PATH]\n") ?? return 1
                     return 0
                 },
                 _ => return error("unknown option, see --help"),
@@ -43,7 +45,7 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys
     if theme { return error("expected --theme blood") }
     if dir.is_empty() { dir = "." }
     let r = inspect(dir) ?? return error("cannot read repository. Check Git and the working tree path.")
-    let output = if json { "${std.json.encode(r)}\n" } else { render(r,logo,red,color,compact) }
+    let output = if json { "${std.json.encode(r)}\n" } else { render(r,logo,red,color,compact,full_blocks) }
     std.sys.Stdio.write_out(output) ?? return 1
     0
 }
