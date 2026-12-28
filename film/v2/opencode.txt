@@ -1,0 +1,15 @@
+
+                       anomalyco/opencode
+                       ────────────────────────────────────────
+                       Branch       dev
+                       Commits      32583
+     ██████████▄       Contributors 1142
+     ███      ███      Last commit  47 minutes ago
+     ██████████▀       Files        18345
+     ███    ▀██▄       Lines        4331114
+     ███      ███      Size         306 MiB
+                       ████████████████████████████████████████
+                       Rust 37%  TypeScript 25%  Rest 38%  
+                       
+                       30d  ▃▄▄▄▄▄▂▂▃▄▆██▄▃▃▄▃▄█▄▆▆▇▂▁▁▁▃▁
+
