@@ -85,3 +85,29 @@ with tempfile.TemporaryDirectory() as temp:
 
 for repo in sys.argv[2:]:
     verify(repo)
+
+with tempfile.TemporaryDirectory() as temp:
+    repo = Path(temp)
+    git(repo, 'init', '-q', '-b', 'main')
+    marks = {False: set(), True: set()}
+    extensions = 'blood py go rs cs c cpp ts js rb java swift sh php html css kt zig md json lua yaml sql dart ps1'
+    names = 'Blood Python Go Rust C# C C++ TypeScript JavaScript Ruby Java Swift Shell PHP HTML CSS Kotlin Zig Markdown JSON Lua YAML SQL Dart PowerShell'
+    for ext, name in zip(extensions.split(), names.split()):
+        sample = repo / ('sample.' + ext)
+        sample.write_text('sample\n')
+        git(repo, 'add', '-A')
+        git(repo, '-c', 'user.name=Tester', '-c', 'user.email=test@example.org',
+            '-c', 'commit.gpgsign=false', 'commit', '-qm', name)
+        assert read(repo)['languages'] == [{'name': name, 'lines': 1}], name
+        for full in marks:
+            args = ['--full-blocks'] if full else []
+            lines = sp.check_output([exe, '--no-color', *args], cwd=repo, text=True).splitlines()
+            art = tuple(line[2:20] for line in lines[5:18])
+            assert len(art) == 13 and all(line[20:23] == '   ' for line in lines[5:18]), name
+            assert '█' in ''.join(art) and art not in marks[full], name
+            if full:
+                assert set(''.join(art)) <= set(' █'), name
+            marks[full].add(art)
+        sample.unlink()
+    assert all(len(group) == 25 for group in marks.values())
+    print('25 language marks passed in both modes')
