@@ -1,0 +1,5 @@
+Package {
+    name: "bloodfetch"
+    version: "0.1.0"
+    entry: "bloodfetch.main"
+}

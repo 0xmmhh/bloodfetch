@@ -1,0 +1,62 @@
+"""Black-box checks. Additional arguments are local Git working trees."""
+import json
+from pathlib import Path
+import subprocess as sp
+import sys
+import tempfile
+
+exe = Path(sys.argv[1]).resolve()
+
+def git(path, *args):
+    return sp.check_output(['git', '-C', path, *args])
+
+def read(path):
+    return json.loads(sp.check_output([exe, '--json', path]))
+
+def verify(path):
+    report = read(path)
+    history = git(path, 'log', '--format=%ae').splitlines()
+    assert report['commits'] == int(git(path, 'rev-list', '--count', 'HEAD'))
+    assert report['contributors'] == len(set(history))
+    entries = git(path, 'ls-tree', '-rzl', '--full-tree', 'HEAD').split(b'\0')
+    sizes = [int(e.split(b'\t',1)[0].split()[3]) for e in entries if b' blob ' in e[:13]]
+    assert report['files'] == len(sizes)
+    assert report['bytes'] == sum(sizes)
+    empty = sp.check_output(['git','-C',path,'hash-object','-t','tree','--stdin'],input=b'').strip()
+    diff = git(path,'diff','--no-ext-diff','--no-textconv','--ignore-submodules=all','--numstat',empty,'HEAD')
+    assert report['lines'] == sum(int(row.split()[0]) for row in diff.splitlines() if row[:1].isdigit())
+    assert sum(x['lines'] for x in report['languages']) == report['lines']
+    assert len(report['activity']) == 30
+    print(report['repository'], report['commits'], report['contributors'], report['files'], report['lines'], report['bytes'])
+    return report
+
+with tempfile.TemporaryDirectory() as temp:
+    root = Path(temp)
+    p = root / 'repo with spaces'
+    git(root,'init','-q','-b','main',p)
+    assert read(p)['commits'] == 0
+    (p/'src').mkdir()
+    (p/'src'/'weird\nfile.blood').write_bytes(b'a\nb\nc')
+    (p/'x.py').write_bytes(b'print(1)\n')
+    (p/'bin').write_bytes(b'\0\n')
+    git(p,'add','.')
+    git(p,'-c','user.name=Tester','-c','user.email=test@example.org','-c','commit.gpgsign=false','commit','-qm','test')
+    (p/'x.py').write_text('ignored')
+    report = verify(p/'src')
+    assert report['lines'] == 4 and report['bytes'] == 16
+    assert report['languages'][0] == {'name':'Blood','lines':3}
+    assert report['activity'][-1] == 1
+    assert b'4 lines' in sp.check_output([exe,'--compact'],cwd=p)
+    assert b'\x1b' not in sp.check_output([exe,'--no-logo'],cwd=p)
+    assert '▓' in sp.check_output([exe,'--theme','blood'],cwd=p,text=True)
+    git(p,'checkout','--detach','-q')
+    assert read(p)['branch'] == 'detached'
+    git(root,'clone','-q','--depth=1',p.as_uri(),'small')
+    assert read(root/'small')['shallow']
+    for args in [[],['--oops'],['--theme'],['--theme','other'],[p,p]]:
+        result = sp.run([exe,*args],cwd=root,capture_output=True)
+        assert result.returncode == 1 and result.stderr and not result.stdout
+    print('CLI fixtures passed')
+
+for repo in sys.argv[2:]:
+    verify(repo)

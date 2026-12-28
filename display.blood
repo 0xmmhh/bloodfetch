@@ -1,0 +1,90 @@
+namespace bloodfetch
+
+priv fn clean(s: str) -> str {
+    let q = std.json.encode(s)
+    q[1..q.len()-1].clone()
+}
+
+priv fn tint(lang: str) -> str {
+    match lang {
+        "Python" => "221", "TypeScript" => "75", "JavaScript" => "227",
+        "Rust" => "209", "C#" => "141", "Go" => "51", "C" => "111",
+        "Blood" => "203", _ => "110",
+    }
+}
+
+priv fn paint(s: str, code: str, color: bool) -> str {
+    if color { "\x1b[38;5;${code}m$s\x1b[0m" } else { s.clone() }
+}
+
+priv fn mark(lang: str) -> Vec<str> {
+    let rows: Vec<str> = match lang {
+        "TypeScript" => ["█████████  ▄██████","   ███    ███     ","   ███     ▀████▄ ","   ███         ███","   ███    ██████▀ "],
+        "JavaScript" => ["     ███   ▄██████","     ███  ███     ","     ███   ▀████▄ ","██   ███       ███"," ▀████▀   ██████▀ "],
+        "Go" => [" ▄██████   ▄████▄ ","██        ██    ██","██  ████  ██    ██","██    ██  ██    ██"," ▀████▀    ▀████▀ "],
+        "C#" => [" ▄█████    ██  ██ ","██       █████████","██         ██  ██ ","██       █████████"," ▀█████    ██  ██ "],
+        "Rust" => ["   ██████████▄    ","   ███      ███   ","   ██████████▀    ","   ███    ▀██▄    ","   ███      ███   "],
+        "Python" => ["    ▄█▀██████▄    "," ▄▄▄▄▄▄▄▄ ████ ▄▄ ","████ ▄▄▄▄▄▄▄▄ ████"," ▀▀ ████ ▄▄▄▄▄▄▄▀ ","    ▀██████▄█▀    "],
+        _ => return ["        ▄▄        ","       ▄██▄       ","      ▄████▄      ","     ▄██████▄     ","    ▄████████▄    ","   ▄█░████████▄   ","  ▄█░██████████▄  "," ▄█░████████████▄ "," ██░█████████████ "," █████████████▓▓█ "," ▀███████████▓▓▓▀ ","  ▀████████▓▓▓▓▀  ","    ▀▀████▓▓▀▀    "],
+    }
+    let blank = std.text.repeat(" ",18)
+    let out: Vec<str> = []
+    for _ in 0..4 { out.push(blank.clone()) }
+    for row in rows { out.push(row.clone()) }
+    for _ in 0..4 { out.push(blank.clone()) }
+    out
+}
+
+priv fn spark(days: Vec<u64>) -> str {
+    let peak: u64 = 1
+    for n in days { if n > peak { peak = n } }
+    let chars = ["·","▁","▂","▃","▄","▅","▆","▇","█"]
+    let out = ""
+    for n in days { out.push(chars[(n*8 + peak - 1)/peak]) }
+    out
+}
+
+priv fn render(r: Report, logo: bool, red: bool, color: bool, compact: bool) -> str {
+    let lang = if red || r.languages.is_empty() { "Blood" } else { r.languages[0].name.clone() }
+    let accent = tint(lang)
+    let name = clean(r.repository)
+    let branch = clean(r.branch)
+    let flag = if r.shallow { " (shallow)" } else { "" }
+    if compact { return "$name @$branch$flag  ·  ${r.commits} commits  ·  ${r.files} files  ·  ${r.lines} lines\n" }
+    let labels = ["Branch       ","Commits      ","Contributors ","Last commit  ","Files        ","Lines        ","Size         "]
+    let size = if r.bytes < 1024 { "${r.bytes} B" } else if r.bytes < 1048576 { "${r.bytes/1024} KiB" } else { "${r.bytes/1048576} MiB" }
+    let values = ["$branch$flag","${r.commits}","${r.contributors}",clean(r.last_commit),"${r.files}","${r.lines}",size]
+    let rows: Vec<str> = [paint(name,accent,color),std.text.repeat("─",40)]
+    for i in 0..7 {
+        rows.push(paint(labels[i],accent,color))
+        rows[rows.len()-1].push(values[i])
+    }
+    let bar = ""
+    let key = ""
+    let used: u64 = 0
+    for i in 0..std.num.min(3,r.languages.len()) {
+        let group = i == 2 && r.languages.len() > 3
+        let label = if group { "Rest" } else { r.languages[i].name.clone() }
+        let pct = if group || i+1 == r.languages.len() { 100-used } else { r.languages[i].lines*100/r.lines }
+        let cells = (used+pct)*40/100 - used*40/100
+        used += pct
+        let shade = if group { "244" } else { tint(label) }
+        bar.push(paint(std.text.repeat("█",cells),shade,color))
+        key.push(paint("$label $pct%  ",shade,color))
+    }
+    rows.push(bar.clone())
+    rows.push(key.clone())
+    rows.push("")
+    rows.push("30d  ${spark(r.activity)}")
+    let art = mark(lang)
+    let out = "\n"
+    for i in 0..rows.len() {
+        if logo {
+            let code = if accent == "203" && i >= 10 { "160" } else { accent }
+            out.push("  ${paint(art[i],code,color)}   ")
+        }
+        out.push("${rows[i]}\n")
+    }
+    out.push("\n")
+    out
+}

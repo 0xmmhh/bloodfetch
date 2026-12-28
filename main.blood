@@ -1,0 +1,131 @@
+namespace bloodfetch
+
+@derive(std.Json)
+pub struct Language { name: str, lines: u64 }
+
+@derive(std.Json)
+pub struct Report {
+    repository: str, branch: str, shallow: bool, commits: u64, contributors: u64,
+    last_commit: str, files: u64, bytes: u64, lines: u64,
+    languages: Vec<Language>, activity: Vec<u64>
+}
+
+priv fn git(dir: str, args: Vec<str>) -> str needs { std.sys.Process } fails { std.NotFound } {
+    let cmd = std.sys.command("git")
+    for a in ["--no-pager", "-C", dir.clone()] { std.sys.arg(mut cmd, a) }
+    for a in args { std.sys.arg(mut cmd, a) }
+    let out = std.sys.Process.run(cmd) catch {
+        std.sys.IoError { .. } => fail std.NotFound {},
+        std.sys.Nonzero { .. } => fail std.NotFound {},
+    }
+    out.stdout.clone()
+}
+
+priv fn language(path: str) -> str {
+    let parts = path.rsplit_once(".") ?? return "Other"
+    match std.text.ascii_lower_str(parts.after) {
+        "blood" => "Blood", "py" => "Python", "go" => "Go", "rs" => "Rust",
+        "cs" => "C#", "c" => "C", "h" => "C", "cpp" => "C++", "hpp" => "C++",
+        "ts" => "TypeScript", "tsx" => "TypeScript", "js" => "JavaScript",
+        "jsx" => "JavaScript", "mjs" => "JavaScript", "rb" => "Ruby",
+        "java" => "Java", "swift" => "Swift", "sh" => "Shell", "php" => "PHP",
+        "html" => "HTML", "css" => "CSS", "kt" => "Kotlin", "zig" => "Zig",
+        "md" => "Markdown", "json" => "JSON", "lua" => "Lua", _ => "Other",
+    }
+}
+
+priv fn number(s: str) -> u64 { std.num.parse_u64(s) ?? 0 }
+
+priv fn inspect(dir: str) -> Report needs { std.sys.Process, std.sys.Clock } fails { std.NotFound } {
+    let root = git(dir, ["rev-parse","--show-toplevel"])?.trim().clone()
+    let leaf = root.rsplit_once("/")?
+    let remote = git(dir, ["config","--get","remote.origin.url"]) ?? ""
+    let branch = git(dir, ["symbolic-ref","--short","HEAD"]) ?? "detached"
+    let shallow = git(dir, ["rev-parse","--is-shallow-repository"])?.trim() == "true"
+    let rev = git(dir, ["rev-parse","--verify","HEAD"]) ?? ""
+    let id = rev.trim().clone()
+    let r = Report { repository: project(remote.trim(),leaf.after), branch: branch.trim().clone(), shallow,
+        commits: 0, contributors: 0, last_commit: "never", files: 0, bytes: 0, lines: 0,
+        languages: [], activity: [] }
+    for _ in 0..30 { r.activity.push(0) }
+    if id.is_empty() { return r }
+    let authors: Map<str,bool> = Map.new()
+    let today = std.sys.Clock.wall().ns.to_u64() / 86400000000000
+    let history = git(dir, ["log","--no-show-signature","--format=%ct %ae",id.clone()])?
+    for row in history.lines() {
+        let p = row.split_once(" ")?
+        let day = number(p.before) / 86400
+        if day <= today && today - day < 30 {
+            let i = 29 - (today - day)
+            r.activity[i] += 1
+        }
+        authors.insert(p.after.clone(), true)
+        r.commits += 1
+    }
+    r.contributors = authors.len()
+    r.last_commit = git(dir, ["log","-1","--format=%cr",id.clone()])?.trim().clone()
+    let tree = git(dir, ["ls-tree","-r","-l","--full-tree",id.clone()])?
+    for row in tree.lines() {
+        let meta = row.split_once("\t")?
+        let fields = meta.before.split_whitespace()
+        if fields.len() == 4 && fields[1] == "blob" {
+            r.files += 1
+            r.bytes += number(fields[3])
+        }
+    }
+    let empty = if id.len() == 40 { "4b825dc642cb6eb9a060e54bf8d69288fbee4904" } else { "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321" }
+    let diff = git(dir, ["diff","--no-ext-diff","--no-textconv","--no-renames","--ignore-submodules=all","--numstat","-z",empty,id,"--"])?
+    let totals: Map<str,u64> = Map.new()
+    for row in diff.split("\0") {
+        if row.is_empty() { continue }
+        let add = row.split_once("\t")?
+        let n = number(add.before)
+        if n == 0 { continue }
+        let path = add.after.split_once("\t")?
+        let lang = language(path.after)
+        let old = totals.lookup(lang) ?? 0
+        totals.insert(lang,old + n)
+        r.lines += n
+    }
+    totals.for_each { name, lines => r.languages.push(Language { name: name.clone(), lines }) }
+    r.languages.sort_by { a,b =>
+        match b.lines.cmp(a.lines) { .Equal => a.name.cmp(b.name), o => o }
+    }
+    r
+}
+
+priv fn project(remote: str, fallback: str) -> str {
+    for prefix in ["https://github.com/", "git@github.com:", "ssh://git@github.com/"] {
+        if remote.starts_with(prefix) {
+            let path = remote[prefix.len()..remote.len()].clone()
+            let pair = path.split_once("/") ?? return fallback.clone()
+            let name = pair.after.strip_suffix(".git") ?? pair.after.clone()
+            let full = "${pair.before}/$name"
+            let bytes: [u8] = full
+            for b in bytes {
+                if !std.text.is_ascii_alnum(b) && b != 45 && b != 46 && b != 95 && b != 47 {
+                    return fallback.clone()
+                }
+            }
+            if !name.contains("/") { return full }
+        }
+    }
+    fallback.clone()
+}
+
+test "GitHub display names" {
+    assert project("git@github.com:anomalyco/blood.git","x") == "anomalyco/blood"
+    assert project("https://example.com/abc/def","x") == "x"
+    assert project("https://github.com/abc/def?k=1","x") == "x"
+}
+
+test "extensions" {
+    assert language("src/file.TSX") == "TypeScript"
+    assert language("x.blood") == "Blood"
+    assert language("Makefile") == "Other"
+}
+
+test "activity scale" {
+    assert spark([0,1,4,8]) == "·▁▄█"
+    assert spark([0,0]) == "··"
+}
