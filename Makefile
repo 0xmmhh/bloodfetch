@@ -2,7 +2,8 @@ PREFIX ?= $(HOME)/.local
 
 .PHONY: build test install
 build:
-	blood build --release -o bloodfetch
+	blood build --release --opt z --lto full -o bloodfetch
+	strip bloodfetch
 
 test: build
 	blood check
@@ -13,3 +14,4 @@ test: build
 install: build
 	install -d "$(PREFIX)/bin"
 	install -m 755 bloodfetch "$(PREFIX)/bin/bloodfetch"
+

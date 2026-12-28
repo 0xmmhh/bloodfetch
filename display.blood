@@ -51,11 +51,13 @@ priv fn render(r: Report, logo: bool, red: bool, color: bool, compact: bool) -> 
     let branch = clean(r.branch)
     let flag = if r.shallow { " (shallow)" } else { "" }
     if compact { return "$name @$branch$flag  ·  ${r.commits} commits  ·  ${r.files} files  ·  ${r.lines} lines\n" }
-    let labels = ["Branch       ","Commits      ","Contributors ","Last commit  ","Files        ","Lines        ","Size         "]
+    let hottest = r.churn_path.split("/")
+    let file = clean(hottest[hottest.len()-1])
+    let labels = ["HEAD         ","Refs         ","Version      ","Since tag    ","Pending      ","First commit ","Last commit  ","Commits      ","Contributors ","Top author   ","Files        ","Lines        ","Manifest     ","License      ","Churn (100)  ","URL          "]
     let size = if r.bytes < 1024 { "${r.bytes} B" } else if r.bytes < 1048576 { "${r.bytes/1024} KiB" } else { "${r.bytes/1048576} MiB" }
-    let values = ["$branch$flag","${r.commits}","${r.contributors}",clean(r.last_commit),"${r.files}","${r.lines}",size]
+    let values = ["${r.head} ($branch)$flag","${r.branches} local · ${r.tags} tags",clean(r.version),r.since_tag.clone(),r.pending.clone(),r.first_commit.clone(),clean(r.last_commit),"${r.commits}","${r.contributors}","${clean(r.top_author)} · ${r.top_commits}","${r.files} · $size","${r.lines}",r.manifest.clone(),r.license.clone(),"$file · ${r.churn_count}",clean(r.url)]
     let rows: Vec<str> = [paint(name,accent,color),std.text.repeat("─",40)]
-    for i in 0..7 {
+    for i in 0..16 {
         rows.push(paint(labels[i],accent,color))
         rows[rows.len()-1].push(values[i])
     }
@@ -74,14 +76,15 @@ priv fn render(r: Report, logo: bool, red: bool, color: bool, compact: bool) -> 
     }
     rows.push(bar.clone())
     rows.push(key.clone())
-    rows.push("")
-    rows.push("30d  ${spark(r.activity)}")
+    rows.push("30d  ${spark(r.activity)}  ${r.recent}")
     let art = mark(lang)
     let out = "\n"
     for i in 0..rows.len() {
         if logo {
-            let code = if accent == "203" && i >= 10 { "160" } else { accent }
-            out.push("  ${paint(art[i],code,color)}   ")
+            let code = if accent == "203" && i >= 14 { "160" } else { accent }
+            if i >= 4 && i < 17 {
+                out.push("  ${paint(art[i-4],code,color)}   ")
+            } else { out.push("                       ") }
         }
         out.push("${rows[i]}\n")
     }

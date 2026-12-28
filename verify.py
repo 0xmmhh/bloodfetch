@@ -15,6 +15,17 @@ def read(path):
 
 def verify(path):
     report = read(path)
+    assert report['head'] == git(path,'rev-parse','HEAD').decode().strip()[:9]
+    assert report['tags'] == len(git(path,'tag','--list').splitlines())
+    assert report['branches'] == len(git(path,'branch','--list','--format=%(refname)').splitlines())
+    assert report['recent'] == sum(report['activity'])
+    most = git(path,'shortlog','-sn','HEAD').decode().splitlines()[0].strip().split('\t',1)
+    assert report['top_author'] == most[1] and report['top_commits'] == int(most[0])
+    from collections import Counter
+    root = git(path,'rev-parse','--show-toplevel').decode().strip()
+    changes = Counter(t.decode() for t in git(root,'log','-100','--format=','--name-only','-z','--no-renames','HEAD','--').split(b'\0') if t)
+    if changes:
+        assert report['churn_count'] == max(changes.values()) == changes[report['churn_path']]
     history = git(path, 'log', '--format=%ae').splitlines()
     assert report['commits'] == int(git(path, 'rev-list', '--count', 'HEAD'))
     assert report['contributors'] == len(set(history))
@@ -41,11 +52,25 @@ with tempfile.TemporaryDirectory() as temp:
     (p/'bin').write_bytes(b'\0\n')
     git(p,'add','.')
     git(p,'-c','user.name=Tester','-c','user.email=test@example.org','-c','commit.gpgsign=false','commit','-qm','test')
+    git(p,'tag','v0.1.0')
+    git(p,'branch','test-branch')
+    assert read(p)['pending'] == 'clean'
     (p/'x.py').write_text('ignored')
     report = verify(p/'src')
+    assert report['pending'] == '1 change'
+    assert report['version'] == 'v0.1.0' and report['since_tag'] == '0'
+    assert report['top_author'] == 'Tester'
+    assert report['tags'] == 1 and report['branches'] == 2
     assert report['lines'] == 4 and report['bytes'] == 16
     assert report['languages'][0] == {'name':'Blood','lines':3}
     assert report['activity'][-1] == 1
+    labels = ['HEAD', 'Refs', 'Version', 'Since tag', 'Pending', 'First commit',
+              'Last commit', 'Commits', 'Contributors', 'Top author', 'Files',
+              'Lines', 'Manifest', 'License', 'Churn (100)', 'URL']
+    for options in [[], ['--no-logo']]:
+        output = sp.check_output([exe, *options], cwd=p, text=True)
+        for label in labels:
+            assert label.ljust(13) in output, label
     assert b'4 lines' in sp.check_output([exe,'--compact'],cwd=p)
     assert b'\x1b' not in sp.check_output([exe,'--no-logo'],cwd=p)
     assert '▓' in sp.check_output([exe,'--theme','blood'],cwd=p,text=True)
