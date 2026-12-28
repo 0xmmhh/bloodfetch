@@ -35,8 +35,7 @@ priv fn language(path: str) -> str {
         "java" => "Java", "swift" => "Swift", "sh" => "Shell", "php" => "PHP",
         "html" => "HTML", "css" => "CSS", "kt" => "Kotlin", "zig" => "Zig",
         "md" => "Markdown", "json" => "JSON", "lua" => "Lua",
-        "yaml" => "YAML", "yml" => "YAML", "toml" => "TOML", "sql" => "SQL",
-        "dart" => "Dart", "ps1" => "PowerShell", "psm1" => "PowerShell", _ => "Other",
+        "yaml" => "YAML", "yml" => "YAML", _ => "Other",
     }
 }
 
@@ -212,8 +211,8 @@ test "GitHub display names" {
 test "extensions" {
     assert language("src/file.TSX") == "TypeScript"
     assert language("x.blood") == "Blood"
-    assert language("a.SQL") == "SQL" && language("a.yml") == "YAML"
-    assert language("a.dart") == "Dart" && language("a.ps1") == "PowerShell"
+    assert language("a.yml") == "YAML"
+    assert language("a.sql") == "Other" && language("a.toml") == "Other"
     assert language("Makefile") == "Other"
 }
 

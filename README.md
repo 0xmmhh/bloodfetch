@@ -75,7 +75,7 @@ bloodfetch --json
 bloodfetch --theme blood
 ```
 
-Auto-selects a terminal mark for every recognized language and format: Blood, C, C++, C#, Rust, Zig, Go, Python, JavaScript, TypeScript, Java, Kotlin, Swift, Ruby, PHP, Lua, Shell, HTML, CSS, Markdown, JSON, YAML, TOML, SQL, Dart and PowerShell. Blood and unrecognized languages use the drop; force it with --theme blood. Marks use half blocks by default for finer detail. If half-block glyphs look misaligned or missing in your terminal font, use --full-blocks for full-block marks instead. Redirected output and NO_COLOR disable ANSI. Use a UTF-8 terminal with at least 85 columns or select --compact.
+Auto-selects a terminal mark for every recognized language and format: Blood, C, C++, C#, Rust, Zig, Go, Python, JavaScript, TypeScript, Java, Kotlin, Swift, Ruby, PHP, Lua, Shell, HTML, CSS, Markdown, JSON and YAML. Blood and unrecognized languages use the drop; force it with --theme blood. Marks use half blocks by default for finer detail. If half-block glyphs look misaligned or missing in your terminal font, use --full-blocks for full-block marks instead. Redirected output and NO_COLOR disable ANSI. Use a UTF-8 terminal with at least 85 columns or select --compact.
 
 ## What gets counted
 
