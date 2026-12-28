@@ -7,6 +7,10 @@ pub struct Language { name: str, lines: u64 }
 pub struct Report {
     repository: str, branch: str, shallow: bool, commits: u64, contributors: u64,
     last_commit: str, files: u64, bytes: u64, lines: u64,
+    churn_path: str, churn_count: u64,
+    top_author: str, top_commits: u64, since_tag: str, url: str,
+    head: str, branches: u64, tags: u64, pending: str, version: str,
+    first_commit: str, manifest: str, license: str, recent: u64,
     languages: Vec<Language>, activity: Vec<u64>
 }
 
@@ -44,22 +48,79 @@ priv fn inspect(dir: str) -> Report needs { std.sys.Process, std.sys.Clock } fai
     let shallow = git(dir, ["rev-parse","--is-shallow-repository"])?.trim() == "true"
     let rev = git(dir, ["rev-parse","--verify","HEAD"]) ?? ""
     let id = rev.trim().clone()
+    let refs = git(root, ["for-each-ref","--format=%(refname)","refs/heads","refs/tags"])?
+    let changes = git(root, ["--no-optional-locks","status","--porcelain=v1","--untracked-files=normal"]) ?? "unknown"
     let r = Report { repository: project(remote.trim(),leaf.after), branch: branch.trim().clone(), shallow,
         commits: 0, contributors: 0, last_commit: "never", files: 0, bytes: 0, lines: 0,
+        churn_path: "-", churn_count: 0,
+        top_author: "-", top_commits: 0, since_tag: "-", url: "-",
+        head: "-", branches: 0, tags: 0, pending: "clean", version: "-",
+        first_commit: "-", manifest: "-", license: "-", recent: 0,
         languages: [], activity: [] }
+    for ref in refs.lines() {
+        if ref.starts_with("refs/heads/") { r.branches += 1 }
+        if ref.starts_with("refs/tags/") { r.tags += 1 }
+    }
+    if changes == "unknown" { r.pending = "unknown" }
+    else if !changes.is_empty() {
+        let n: u64 = 0
+        for _ in changes.lines() { n += 1 }
+        r.pending = "$n changes"
+        if n == 1 { r.pending = "1 change" }
+    }
     for _ in 0..30 { r.activity.push(0) }
     if id.is_empty() { return r }
+    r.head = id[0..9].clone()
+    if r.repository.contains("/") { r.url = "https://github.com/${r.repository}" }
+    let version = git(root, ["describe","--tags","--abbrev=0",id.clone()]) ?? "-"
+    r.version = version.trim().clone()
+    if r.version != "-" {
+        let span = git(root, ["rev-list","--count","refs/tags/${r.version}..$id","--"]) ?? "-"
+        r.since_tag = span.trim().clone()
+    }
+    let ranking = git(root, ["shortlog","-sn", id.clone()]) ?? ""
+    for entry in ranking.lines() {
+        let fields = entry.split_once("\t") ?? break
+        r.top_author = fields.after.trim().clone()
+        r.top_commits = number(fields.before.trim())
+        break
+    }
+    let license = git(root, ["cat-file","blob","$id:LICENSE"]) ?? ""
+    if license.contains("Permission is hereby granted, free of charge") && license.contains("THE SOFTWARE IS PROVIDED") {
+        r.license = "MIT"
+    } else if license.contains("Apache License") && license.contains("Version 2.0, January 2004") {
+        r.license = "Apache-2.0"
+    }
+    let paths = git(root, ["log","-100","--format=","--name-only","-z","--no-renames","--no-show-signature",id.clone(),"--"]) ?? ""
+    let frequency: Map<str,u64> = Map.new()
+    for path in paths.split("\0") {
+        if path.is_empty() { continue }
+        let seen = frequency.lookup(path) ?? 0
+        frequency.insert(path.clone(),seen+1)
+        if seen + 1 > r.churn_count {
+            r.churn_count = seen + 1
+            r.churn_path = path.clone()
+        }
+    }
     let authors: Map<str,bool> = Map.new()
     let today = std.sys.Clock.wall().ns.to_u64() / 86400000000000
-    let history = git(dir, ["log","--no-show-signature","--format=%ct %ae",id.clone()])?
+    let oldest = std.u64.MAX
+    let history = git(dir, ["log","--no-show-signature","--format=%ct %cs %ae",id.clone()])?
     for row in history.lines() {
         let p = row.split_once(" ")?
-        let day = number(p.before) / 86400
+        let stamp = number(p.before)
+        let meta = p.after.split_once(" ")?
+        if stamp < oldest {
+            oldest = stamp
+            r.first_commit = meta.before.clone()
+        }
+        let day = stamp / 86400
         if day <= today && today - day < 30 {
             let i = 29 - (today - day)
             r.activity[i] += 1
+            r.recent += 1
         }
-        authors.insert(p.after.clone(), true)
+        authors.insert(meta.after.clone(), true)
         r.commits += 1
     }
     r.contributors = authors.len()
@@ -71,6 +132,11 @@ priv fn inspect(dir: str) -> Report needs { std.sys.Process, std.sys.Clock } fai
         let fields = meta.before.split_whitespace()
         if fields.len() == 4 && fields[1] == "blob" {
             if fields[0] == "120000" { symlinks = true }
+            if meta.after == "workspace.blood" || meta.after == "package.blood" ||
+                meta.after == "Cargo.toml" || meta.after == "package.json" ||
+                meta.after == "pyproject.toml" || meta.after == "go.mod" {
+                if r.manifest == "-" || meta.after.ends_with(".blood") { r.manifest = meta.after.clone() }
+            }
             r.files += 1
             r.bytes += number(fields[3])
         }

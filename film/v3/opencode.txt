@@ -1,0 +1,23 @@
+
+                       anomalyco/opencode
+                       ────────────────────────────────────────
+                       HEAD         a8fe76841 (dev)
+                       Refs         1 local · 937 tags
+                       Version      cli-rs-v0.1.0-preview.10
+                       Since tag    178
+                       Pending      clean
+                       First commit 2025-03-21
+     ██████████▄       Last commit  54 minutes ago
+     ███      ███      Commits      32585
+     ██████████▀       Contributors 1142
+     ███    ▀██▄       Top author   Luke Parker · 5822
+     ███      ███      Files        18345 · 306 MiB
+                       Lines        4331117
+                       Manifest     package.json
+                       License      MIT
+                       Churn (100)  CHANGELOG.md · 15
+                       URL          https://github.com/anomalyco/opencode
+                       ████████████████████████████████████████
+                       Rust 37%  TypeScript 25%  Rest 38%  
+                       30d  ▃▄▄▄▄▄▂▂▃▄▆██▄▃▃▄▃▄█▄▆▆▇▂▁▁▁▃▁  5991
+

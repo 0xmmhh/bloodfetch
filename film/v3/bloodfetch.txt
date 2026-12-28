@@ -1,0 +1,23 @@
+
+                       0xmmhh/bloodfetch
+                       ────────────────────────────────────────
+                       HEAD         fd00cb37b (main)
+                       Refs         1 local · 0 tags
+          ▄▄           Version      -
+         ▄██▄          Since tag    -
+        ▄████▄         Pending      clean
+       ▄██████▄        First commit 2026-12-28
+      ▄████████▄       Last commit  10 hours ago
+     ▄█░████████▄      Commits      2
+    ▄█░██████████▄     Contributors 1
+   ▄█░████████████▄    Top author   0xmmhh · 2
+   ██░█████████████    Files        10 · 19 KiB
+   █████████████▓▓█    Lines        452
+   ▀███████████▓▓▓▀    Manifest     package.blood
+    ▀████████▓▓▓▓▀     License      -
+      ▀▀████▓▓▀▀       Churn (100)  README.md · 2
+                       URL          https://github.com/0xmmhh/bloodfetch
+                       ████████████████████████████████████████
+                       Blood 60%  Markdown 19%  Rest 21%  
+                       30d  ·····························█  2
+

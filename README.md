@@ -1,29 +1,36 @@
 # Bloodfetch
 
-> **Experimental build** · [Measurements and method](BENCHMARK.md) · [10-second film source](film/) · Run `make optimized` for `./bloodfetch-opt`. Large trees without symlinks use parallel Git grep. See the benchmark notes for exceptions.
+> **Experimental build** · [Crimson V3 and measurements](film/v3/) · [Earlier benchmark](BENCHMARK.md) · Run `make optimized` for `./bloodfetch-opt`. Full LTO and stripping produced a 342,816-byte Linux x86-64 executable. Earlier timing results apply to the older build.
 
 A terminal snapshot of a local Git repository, written in [Blood](https://github.com/anomalyco/blood) and inspired by [Onefetch](https://github.com/o2sh/onefetch). Git is the only external command used at runtime.
 
 ## Blood analyzing Blood
 
-Sample from anomalyco/blood at a272ce9, with terminal colors stripped.
+Captured on anomalyco/blood at f3debcfbd. Relative times describe the capture.
 
 ```text
 
-          ▄▄           anomalyco/blood
-         ▄██▄          ────────────────────────────────────────
-        ▄████▄         Branch       dev
-       ▄██████▄        Commits      5059
-      ▄████████▄       Contributors 16
-     ▄█░████████▄      Last commit  22 minutes ago
-    ▄█░██████████▄     Files        7762
-   ▄█░████████████▄    Lines        4850435
-   ██░█████████████    Size         234 MiB
-   █████████████▓▓█    ████████████████████████████████████████
-   ▀███████████▓▓▓▀    Blood 94%  C 2%  Rest 4%
-    ▀████████▓▓▓▓▀
-      ▀▀████▓▓▀▀       30d  ·············▁▁········▁█▇▇▇▆▁
-
+                       anomalyco/blood
+                       ────────────────────────────────────────
+                       HEAD         f3debcfbd (dev)
+                       Refs         1 local · 3 tags
+          ▄▄           Version      v0.0.23
+         ▄██▄          Since tag    2784
+        ▄████▄         Pending      clean
+       ▄██████▄        First commit 2026-12-11
+      ▄████████▄       Last commit  15 minutes ago
+     ▄█░████████▄      Commits      5306
+    ▄█░██████████▄     Contributors 16
+   ▄█░████████████▄    Top author   Kit Langton · 3481
+   ██░█████████████    Files        7794 · 235 MiB
+   █████████████▓▓█    Lines        4882633
+   ▀███████████▓▓▓▀    Manifest     workspace.blood
+    ▀████████▓▓▓▓▀     License      MIT
+      ▀▀████▓▓▀▀       Churn (100)  host.blood · 3
+                       URL          https://github.com/anomalyco/blood
+                       ████████████████████████████████████████
+                       Blood 94%  C 2%  Rest 4%  
+                       30d  ·············▁▁········▁█▇▇▇▆▂  5306
 ```
 
 ## Install
@@ -44,6 +51,7 @@ Clone using an authenticated GitHub CLI session with read access to this private
 ```sh
 gh repo clone 0xmmhh/bloodfetch
 cd bloodfetch
+git switch experiment/bloodfetch-bench
 make install
 "$HOME/.local/bin/bloodfetch" .
 ```
@@ -61,12 +69,15 @@ bloodfetch --json
 bloodfetch --theme blood
 ```
 
-Auto-selects a terminal mark for TS, JS, Python, C#, Go and Rust. The drop is the default for other languages. Force the drop with --theme blood. Redirected output and NO_COLOR disable ANSI. Use a UTF-8 terminal with at least 75 columns or select --compact.
+Auto-selects a terminal mark for TS, JS, Python, C#, Go and Rust. The drop is the default for other languages. Force the drop with --theme blood. Redirected output and NO_COLOR disable ANSI. Use a UTF-8 terminal with at least 85 columns or select --compact.
 
 ## What gets counted
 
 - Local HEAD, including reachable merges. Shallow clones report only locally available history. Contributors are distinct author email strings. The sparkline covers 30 UTC days by committer date, oldest first.
-- Files and bytes count committed blobs including symlinks, excluding submodule contents and Git metadata. Uncommitted edits are ignored.
+- Files and bytes count committed blobs including symlinks, excluding submodule contents and Git metadata. Uncommitted edits only affect Pending, which counts porcelain status rows with normal untracked-directory grouping.
+- HEAD shows the short hash and branch. Refs counts local branches and tags. Version uses the nearest reachable tag, and Since tag counts additional reachable commits.
+- First commit uses the earliest committer timestamp in available history. Top author follows Git shortlog by name. Churn (100) identifies the most frequently touched file in the last 100 commits, with renames treated as separate paths. JSON retains its full path.
+- Manifest shows one recognized root manifest. License is a best-effort match for MIT or Apache 2.0 in the root LICENSE file. A dash means unavailable or unrecognized.
 - Lines come from Git grep for large trees without symlinks, otherwise from Git numstat additions against the empty tree. This includes comments, blank lines, docs and vendored files. Binary entries contribute zero lines. Language shares use extensions and line counts, not GitHub Linguist. The view groups the tail as Rest and assigns remaining percentage points to the last group. JSON gives raw counts.
 - Standard GitHub origins display owner/name. Other remotes fall back to the directory name. Use complete local checkouts. Git may fetch missing objects in partial clones. No GitHub API calls.
 - History and file lists are buffered in memory. Scanning large histories or large blobs may take time.
@@ -84,6 +95,7 @@ Verified on Debian 13 x86-64 with Blood 0.0.25 and Clang 19. macOS remains untes
 
 | Repository | HEAD | Commits | Author emails | Files | Lines | Bytes |
 |---|---|---:|---:|---:|---:|---:|
-| anomalyco/blood | a272ce9 | 5059 | 16 | 7762 | 4850435 | 245802466 |
-| chalk/chalk | 96a79b9 | 381 | 71 | 35 | 2798 | 426320 |
-| sindresorhus/is | ebf76d9 | 268 | 56 | 19 | 6647 | 1142131 |
+| anomalyco/blood | f3debcfbd | 5306 | 16 | 7794 | 4882633 | 247348247 |
+| anomalyco/opencode | a8fe76841 | 32585 | 1142 | 18345 | 4331117 | 321307254 |
+| anomalyco/bloodshot | d81a62fd2 | 267 | 7 | 1935 | 563425 | 30376726 |
+| 0xmmhh/bloodfetch (main mirror) | e473fa90d | 2 | 1 | 10 | 452 | 20356 |

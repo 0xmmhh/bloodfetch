@@ -16,5 +16,5 @@ install: build
 
 .PHONY: optimized
 optimized:
-	blood build --release --opt z --lto thin -o bloodfetch-opt
+	blood build --release --opt z --lto full -o bloodfetch-opt
 	strip bloodfetch-opt
