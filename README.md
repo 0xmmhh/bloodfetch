@@ -1,5 +1,7 @@
 # Bloodfetch
 
+> **Experimental build** · [Measurements and method](BENCHMARK.md) · [10-second film source](film/) · Run `make optimized` for `./bloodfetch-opt`. Large trees without symlinks use parallel Git grep. See the benchmark notes for exceptions.
+
 A terminal snapshot of a local Git repository, written in [Blood](https://github.com/anomalyco/blood) and inspired by [Onefetch](https://github.com/o2sh/onefetch). Git is the only external command used at runtime.
 
 ## Blood analyzing Blood
@@ -65,7 +67,7 @@ Auto-selects a terminal mark for TS, JS, Python, C#, Go and Rust. The drop is th
 
 - Local HEAD, including reachable merges. Shallow clones report only locally available history. Contributors are distinct author email strings. The sparkline covers 30 UTC days by committer date, oldest first.
 - Files and bytes count committed blobs including symlinks, excluding submodule contents and Git metadata. Uncommitted edits are ignored.
-- Lines are Git numstat additions against the empty tree. This includes comments, blank lines, docs and vendored files. Binary entries contribute zero lines. Language shares use extensions and line counts, not GitHub Linguist. The view groups the tail as Rest and assigns remaining percentage points to the last group. JSON gives raw counts.
+- Lines come from Git grep for large trees without symlinks, otherwise from Git numstat additions against the empty tree. This includes comments, blank lines, docs and vendored files. Binary entries contribute zero lines. Language shares use extensions and line counts, not GitHub Linguist. The view groups the tail as Rest and assigns remaining percentage points to the last group. JSON gives raw counts.
 - Standard GitHub origins display owner/name. Other remotes fall back to the directory name. Use complete local checkouts. Git may fetch missing objects in partial clones. No GitHub API calls.
 - History and file lists are buffered in memory. Scanning large histories or large blobs may take time.
 

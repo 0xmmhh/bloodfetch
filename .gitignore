@@ -7,3 +7,10 @@
 *.o
 *.obj
 /bloodfetch
+/bloodfetch-opt
+/film/*.raw
+/film/*.ttf
+/film/mist
+/film/node_modules/
+/film/*.f32
+/film/*.mp4

@@ -65,27 +65,49 @@ priv fn inspect(dir: str) -> Report needs { std.sys.Process, std.sys.Clock } fai
     r.contributors = authors.len()
     r.last_commit = git(dir, ["log","-1","--format=%cr",id.clone()])?.trim().clone()
     let tree = git(dir, ["ls-tree","-r","-l","--full-tree",id.clone()])?
+    let symlinks = false
     for row in tree.lines() {
         let meta = row.split_once("\t")?
         let fields = meta.before.split_whitespace()
         if fields.len() == 4 && fields[1] == "blob" {
+            if fields[0] == "120000" { symlinks = true }
             r.files += 1
             r.bytes += number(fields[3])
         }
     }
-    let empty = if id.len() == 40 { "4b825dc642cb6eb9a060e54bf8d69288fbee4904" } else { "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321" }
-    let diff = git(dir, ["diff","--no-ext-diff","--no-textconv","--no-renames","--ignore-submodules=all","--numstat","-z",empty,id,"--"])?
     let totals: Map<str,u64> = Map.new()
-    for row in diff.split("\0") {
-        if row.is_empty() { continue }
-        let add = row.split_once("\t")?
-        let n = number(add.before)
-        if n == 0 { continue }
-        let path = add.after.split_once("\t")?
-        let lang = language(path.after)
-        let old = totals.lookup(lang) ?? 0
-        totals.insert(lang,old + n)
-        r.lines += n
+    // grep skips symlinks. Keep numstat for those trees and small repositories.
+    let counts = if !symlinks && r.bytes >= 10485760 {
+        git(root, ["-c","color.grep=false","-c","grep.lineNumber=false","-c","grep.column=false",
+            "grep","--full-name","--threads=8","-I","-c","-z","^",id.clone(),"--"]) ?? ""
+    } else { "" }
+    if !counts.is_empty() {
+        let start = id.len()+1
+        let offset: u64 = 0
+        while offset < counts.len() {
+            let item = counts[offset..counts.len()].split_once("\0")?
+            let end = item.after.split_once("\n")?
+            let n = number(end.before)
+            let lang = language(item.before[start..item.before.len()])
+            let old = totals.lookup(lang) ?? 0
+            totals.insert(lang,old + n)
+            r.lines += n
+            offset += item.before.len()+end.before.len()+2
+        }
+    } else {
+        let empty = if id.len() == 40 { "4b825dc642cb6eb9a060e54bf8d69288fbee4904" } else { "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321" }
+        let diff = git(dir, ["diff","--no-ext-diff","--no-textconv","--no-renames","--ignore-submodules=all","--numstat","-z",empty,id,"--"])?
+        for row in diff.split("\0") {
+            if row.is_empty() { continue }
+            let add = row.split_once("\t")?
+            let n = number(add.before)
+            if n == 0 { continue }
+            let path = add.after.split_once("\t")?
+            let lang = language(path.after)
+            let old = totals.lookup(lang) ?? 0
+            totals.insert(lang,old + n)
+            r.lines += n
+        }
     }
     totals.for_each { name, lines => r.languages.push(Language { name: name.clone(), lines }) }
     r.languages.sort_by { a,b =>
